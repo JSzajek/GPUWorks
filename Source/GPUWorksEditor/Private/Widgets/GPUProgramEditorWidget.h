@@ -93,6 +93,8 @@ private:
 	/// </summary>
 	/// <returns>The currently selected GPU backend</returns>
 	EGPUBackend GetSelectedBackend() const;
+
+	EGPUProgramLanguage GetSelectedLanguage() const;
 private:
 	TWeakObjectPtr<UGPUProgramAsset> mpProgramAsset;
 

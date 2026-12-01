@@ -16,7 +16,7 @@ namespace Gpu
     namespace OpenCL
     {
         class GPUWORKS_API Context final : public IContext,
-                              public std::enable_shared_from_this<Context>
+                                           public std::enable_shared_from_this<Context>
         {
         public:
             Context(cl_context inContext,
@@ -32,15 +32,12 @@ namespace Gpu
             virtual std::shared_ptr<IBuffer> CreateBuffer(const BufferDescription& desc) override;
             virtual std::shared_ptr<IImage> CreateImage(const ImageDescription& desc) override;
             virtual std::shared_ptr<IProgram> CreateProgramFromSource(const std::string& source,
+                                                                      ProgramLanguage language,
                                                                       std::string* outBuildLog = nullptr) override;
 
             virtual std::shared_ptr<IProgram> CreateProgramFromFile(const std::filesystem::path& filepath,
+                                                                    ProgramLanguage language,
                                                                     std::string* outBuildLog = nullptr) override;
-        private:
-            bool ReadProgram(std::string& output,
-                             const std::filesystem::path& file,
-                             std::unordered_set<std::string>& includedFiles,
-							 std::string* outBuildLog = nullptr);
         private:
             cl_context mpContextHandle = nullptr;
             std::shared_ptr<IDevice> mpDevice;

@@ -14,9 +14,9 @@ void SGPUProgramEditorWidget::Construct(const FArguments& arguments)
 {
 	mProgramLanguageOptions =
 	{
-		MakeShared<FString>("OpenCL_C"),
-		MakeShared<FString>("CUDA_C"),
-		MakeShared<FString>("SharedGPUDSL"),
+		MakeShared<FString>("OpenCL"),
+		MakeShared<FString>("CUDA"),
+		MakeShared<FString>("Shared"),
 	};
 
 	mIsCompiling = false;
@@ -186,7 +186,8 @@ void SGPUProgramEditorWidget::CompileProgram()
 		if (!self->mpProgramAsset.IsValid())
 			return;
 
-		FString programSource = self->mpProgramAsset->GetSourceCodeForBackend(self->GetSelectedBackend());
+		const EGPUProgramLanguage selectedLanguage = self->GetSelectedLanguage();
+		FString programSource = self->mpProgramAsset->GetSourceCodeForLanguage(selectedLanguage);
 
 		if (programSource.IsEmpty())
 		{
@@ -234,8 +235,33 @@ void SGPUProgramEditorWidget::CompileProgram()
 			}
 			// --------------------------------------------------------------------
 
+			Gpu::ProgramLanguage selectedGpuLanguage = Gpu::ProgramLanguage::Shared;
+			switch (selectedLanguage)
+			{
+				case EGPUProgramLanguage::OpenCL:
+				{
+					selectedGpuLanguage = Gpu::ProgramLanguage::OpenCL;
+					break;
+				}
+				case EGPUProgramLanguage::CUDA:
+				{
+					selectedGpuLanguage = Gpu::ProgramLanguage::CUDA;
+					break;
+				}
+				case EGPUProgramLanguage::Shared:
+				{
+					selectedGpuLanguage = Gpu::ProgramLanguage::Shared;
+					break;
+				}
+				default:
+				{
+					self->SetCompileResult(false, "Unsupported GPU Program Language selected.");
+					return;
+				}
+			}
+
 			std::string buildLog;
-			std::shared_ptr<Gpu::IProgram> program = context->CreateProgramFromSource(sourceCode, &buildLog);
+			std::shared_ptr<Gpu::IProgram> program = context->CreateProgramFromSource(sourceCode, selectedGpuLanguage, &buildLog);
 			FString compileLog = UTF8_TO_TCHAR(buildLog.c_str());
 			if (!program)
 			{
@@ -354,13 +380,31 @@ EGPUBackend SGPUProgramEditorWidget::GetSelectedBackend() const
 		TSharedPtr<FString> selectedItem = mpProgramLanguageComboBox->GetSelectedItem();
 		if (selectedItem.IsValid())
 		{
-			if (*selectedItem == "OpenCL_C")
+			if (*selectedItem == "OpenCL")
 				return EGPUBackend::OpenCL;
-			else if (*selectedItem == "CUDA_C")
+			else if (*selectedItem == "CUDA")
 				return EGPUBackend::CUDA;
-			else if (*selectedItem == "SharedGPUDSL")
+			else if (*selectedItem == "Shared")
 				return EGPUBackend::Unknown;
 		}
 	}
 	return EGPUBackend::Unknown;
+}
+
+EGPUProgramLanguage SGPUProgramEditorWidget::GetSelectedLanguage() const
+{
+	if (mpProgramLanguageComboBox.IsValid())
+	{
+		TSharedPtr<FString> selectedItem = mpProgramLanguageComboBox->GetSelectedItem();
+		if (selectedItem.IsValid())
+		{
+			if (*selectedItem == "OpenCL")
+				return EGPUProgramLanguage::OpenCL;
+			else if (*selectedItem == "CUDA")
+				return EGPUProgramLanguage::CUDA;
+			else if (*selectedItem == "Shared")
+				return EGPUProgramLanguage::Shared;
+		}
+	}
+	return EGPUProgramLanguage::Unknown;
 }

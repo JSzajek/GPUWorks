@@ -17,7 +17,7 @@ namespace Gpu::OpenCL
         Event& operator=(Event&& Other) noexcept;
 
         virtual bool IsComplete() const override;
-        virtual void Wait() override;
+        virtual bool Wait() override;
         virtual void SetCompletionCallback(Callback&& callback) override;
 
         /// <summary>

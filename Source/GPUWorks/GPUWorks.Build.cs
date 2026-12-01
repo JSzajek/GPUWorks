@@ -23,6 +23,7 @@ public class GPUWorks : ModuleRules
 		{
 			"Core",
 			"OpenCL",
+			"GPUWorks_CUDA",
 		});	
 		
 		PrivateDependencyModuleNames.AddRange(new string[]

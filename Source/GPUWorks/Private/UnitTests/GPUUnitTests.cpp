@@ -20,13 +20,13 @@ BEGIN_DEFINE_SPEC(FGPUUnitTestsSpecs, "GPUWorks Unit Test",
 // Variables and functions defined here will end up being member of
 // the FGPUUnitTestsSpecs class and will be accessible in the tests
 
-
-TUniquePtr<FTestUWorld> TestWorld = nullptr;
-
 int32 mDefaultUTextureWidth = 256;
 int32 mDefaultUTextureHeight = 256;
 int32 mDefaultUTextureArraySlices = 4;
 int32 mDefaultUTextureDepth = 256;
+
+Gpu::Backend mSelectedBackend = Gpu::Backend::CUDA;
+EGPUBackend mSelectedInteropBackend = EGPUBackend::CUDA;
 
 std::shared_ptr<Gpu::ICore> mpCore = nullptr;
 std::shared_ptr<Gpu::IDevice> mpDevice = nullptr;
@@ -43,7 +43,7 @@ void FGPUUnitTestsSpecs::Define()
 		It("(1) Device Enumeration", [this]()
 		{
 			Gpu::FactoryDesc desc;
-			desc.mPreferredBackend = Gpu::Backend::OpenCL;
+			desc.mPreferredBackend = mSelectedBackend;
 			desc.mAllowFallback = false;
 
 			std::shared_ptr<Gpu::ICore> core = Gpu::Factory::Create(desc);
@@ -53,7 +53,7 @@ void FGPUUnitTestsSpecs::Define()
 		It("(2) Context Creation", [this]()
 		{
 			Gpu::FactoryDesc desc;
-			desc.mPreferredBackend = Gpu::Backend::OpenCL;
+			desc.mPreferredBackend = mSelectedBackend;
 			desc.mAllowFallback = false;
 
 			std::shared_ptr<Gpu::ICore> core = Gpu::Factory::Create(desc);
@@ -66,7 +66,7 @@ void FGPUUnitTestsSpecs::Define()
 		It("(3) Command Queue Creation", [this]()
 		{
 			Gpu::FactoryDesc desc;
-			desc.mPreferredBackend = Gpu::Backend::OpenCL;
+			desc.mPreferredBackend = mSelectedBackend;
 			desc.mAllowFallback = false;
 
 			std::shared_ptr<Gpu::ICore> core = Gpu::Factory::Create(desc);
@@ -87,7 +87,7 @@ void FGPUUnitTestsSpecs::Define()
 		BeforeEach([this]()
 		{
 			Gpu::FactoryDesc desc;
-			desc.mPreferredBackend = Gpu::Backend::OpenCL;
+			desc.mPreferredBackend = mSelectedBackend;
 			desc.mAllowFallback = false;
 
 			mpCore = Gpu::Factory::Create(desc);
@@ -105,7 +105,8 @@ void FGPUUnitTestsSpecs::Define()
 		It("(1) Kernel Compilation - String", [this]()
 		{
 			std::string buildLog;
-			std::shared_ptr<Gpu::IProgram> program = mpContext->CreateProgramFromSource("__kernel void test() { }", 
+			std::shared_ptr<Gpu::IProgram> program = mpContext->CreateProgramFromSource("GPU_KERNEL void test() { }",
+																						Gpu::ProgramLanguage::Shared,
 																						&buildLog);
 
 			AddInfo(FString::Printf(TEXT("Program BuildLog:\n\t%s"), *FString(buildLog.c_str())));
@@ -118,7 +119,8 @@ void FGPUUnitTestsSpecs::Define()
 			const std::string moduleDirStr = std::string(TCHAR_TO_UTF8(*moduleDirectory));
 
 			std::string buildLog;
-			std::shared_ptr<Gpu::IProgram> program = mpContext->CreateProgramFromFile(moduleDirStr + "/UnitTest/Shaders/add_vectors.cl",
+			std::shared_ptr<Gpu::IProgram> program = mpContext->CreateProgramFromFile(moduleDirStr + "/UnitTest/Shaders/add_vectors.gpu",
+																					  Gpu::ProgramLanguage::Shared,
 																					  &buildLog);
 
 			AddInfo(FString::Printf(TEXT("Program BuildLog:\n\t%s"), *FString(buildLog.c_str())));
@@ -127,7 +129,8 @@ void FGPUUnitTestsSpecs::Define()
 		
 		It("(3) Kernel Failure", [this]()
 		{
-			std::shared_ptr<Gpu::IProgram> program = mpContext->CreateProgramFromSource("__kernel void test() { }");
+			std::shared_ptr<Gpu::IProgram> program = mpContext->CreateProgramFromSource("GPU_KERNEL void test() { }",
+																						Gpu::ProgramLanguage::Shared);
 			TestTrue(TEXT("Invalid Program"), program != nullptr);
 
 			std::shared_ptr<Gpu::IKernel> kernel = program->CreateKernel("foo");
@@ -136,7 +139,8 @@ void FGPUUnitTestsSpecs::Define()
 
 		It("(4) Argument Setting", [this]()
 		{
-			std::shared_ptr<Gpu::IProgram> program = mpContext->CreateProgramFromSource("__kernel void test(float a, float b) { }");
+			std::shared_ptr<Gpu::IProgram> program = mpContext->CreateProgramFromSource("GPU_KERNEL void test(float a, float b) { }",
+																						Gpu::ProgramLanguage::Shared);
 			TestTrue(TEXT("Invalid Program"), program != nullptr);
 
 			std::shared_ptr<Gpu::IKernel> kernel = program->CreateKernel("test");
@@ -151,7 +155,8 @@ void FGPUUnitTestsSpecs::Define()
 
 		It("(5) Invalid Argument", [this]()
 		{
-			std::shared_ptr<Gpu::IProgram> program = mpContext->CreateProgramFromSource("__kernel void test(float a) { }");
+			std::shared_ptr<Gpu::IProgram> program = mpContext->CreateProgramFromSource("GPU_KERNEL void test(float a) { }",
+																						Gpu::ProgramLanguage::Shared);
 			TestTrue(TEXT("Invalid Program"), program != nullptr);
 
 			std::shared_ptr<Gpu::IKernel> kernel = program->CreateKernel("test");
@@ -167,7 +172,7 @@ void FGPUUnitTestsSpecs::Define()
 		BeforeEach([this]()
 		{
 			Gpu::FactoryDesc desc;
-			desc.mPreferredBackend = Gpu::Backend::OpenCL;
+			desc.mPreferredBackend = mSelectedBackend;
 			desc.mAllowFallback = false;
 
 			mpCore = Gpu::Factory::Create(desc);
@@ -246,9 +251,10 @@ void FGPUUnitTestsSpecs::Define()
 			std::vector<float> input_data = { 30, 2, 45, 19, 54 };
 			std::vector<float> target_output = { 60, 4, 90, 38, 108 };
 
-			std::shared_ptr<Gpu::IProgram> program = mpContext->CreateProgramFromSource("__kernel void double_data(__global float* data)\n" 
-																						"{ int i = get_global_id(0); \n"
-																						"data[i] = data[i] * 2; }");
+			std::shared_ptr<Gpu::IProgram> program = mpContext->CreateProgramFromSource("GPU_KERNEL void double_data(GPU_GLOBAL float* data)\n" 
+																						"{ int i = GPU_GLOBAL_ID_X(); \n"
+																						"data[i] = data[i] * 2; }",
+																						Gpu::ProgramLanguage::Shared);
 			TestTrue(TEXT("Invalid Program"), program != nullptr);
 
 			Gpu::BufferDescription bufferDescInOut;
@@ -292,9 +298,10 @@ void FGPUUnitTestsSpecs::Define()
 			std::vector<float> input_data = { 30, 2, 45, 19, 54 };
 			std::vector<float> target_output = { 15, 1, 22.5, 9.5, 27 };
 
-			std::shared_ptr<Gpu::IProgram> program = mpContext->CreateProgramFromSource("__kernel void half_data(__global float* data)\n" 
-																						"{ int i = get_global_id(0); \n"
-																						"data[i] = data[i] * 0.5f; }");
+			std::shared_ptr<Gpu::IProgram> program = mpContext->CreateProgramFromSource("GPU_KERNEL void half_data(GPU_GLOBAL float* data)\n" 
+																						"{ int i = GPU_GLOBAL_ID_X(); \n"
+																						"data[i] = data[i] * 0.5f; }",
+																						Gpu::ProgramLanguage::Shared);
 			TestTrue(TEXT("Invalid Program"), program != nullptr);
 
 			Gpu::BufferDescription bufferDescInOut;
@@ -341,7 +348,7 @@ void FGPUUnitTestsSpecs::Define()
 		BeforeEach([this]()
 		{
 			Gpu::FactoryDesc desc;
-			desc.mPreferredBackend = Gpu::Backend::OpenCL;
+			desc.mPreferredBackend = mSelectedBackend;
 			desc.mAllowFallback = false;
 
 			mpCore = Gpu::Factory::Create(desc);
@@ -362,7 +369,8 @@ void FGPUUnitTestsSpecs::Define()
 			size_t count = 5;
 			std::vector<float> input_data(count, 3.0f);
 
-			std::shared_ptr<Gpu::IProgram> program = mpContext->CreateProgramFromSource("__kernel void test(__global float* data) { }");
+			std::shared_ptr<Gpu::IProgram> program = mpContext->CreateProgramFromSource("GPU_KERNEL void test(GPU_GLOBAL float* data) { }",
+																						Gpu::ProgramLanguage::Shared);
 			TestTrue(TEXT("Invalid Program"), program != nullptr);
 
 			Gpu::BufferDescription bufferDescInOut;
@@ -400,9 +408,10 @@ void FGPUUnitTestsSpecs::Define()
 			size_t count = 5;
 			std::vector<float> input_data = { 30, 2, 45, 19, 54 };
 
-			std::shared_ptr<Gpu::IProgram> program = mpContext->CreateProgramFromSource("__kernel void triple_data(__global const float* data, __global float* result)\n" 
-																						"{ int i = get_global_id(0); \n"
-																						"result[i] = data[i] * 3; }");
+			std::shared_ptr<Gpu::IProgram> program = mpContext->CreateProgramFromSource("GPU_KERNEL void triple_data(GPU_GLOBAL const float* data, GPU_GLOBAL float* result)\n" 
+																						"{ int i = GPU_GLOBAL_ID_X(); \n"
+																						"result[i] = data[i] * 3; }",
+																						Gpu::ProgramLanguage::Shared);
 			TestTrue(TEXT("Invalid Program"), program != nullptr);
 
 			Gpu::BufferDescription bufferDescIn;
@@ -504,12 +513,15 @@ void FGPUUnitTestsSpecs::Define()
 		BeforeEach([this]()
 		{
 			Gpu::FactoryDesc desc;
-			desc.mPreferredBackend = Gpu::Backend::OpenCL;
+			desc.mPreferredBackend = mSelectedBackend;
 			desc.mAllowFallback = false;
 
 			mpCore = Gpu::Factory::Create(desc);
 			mpDevice = mpCore->GetDevice(0);
 			mpContext = mpCore->CreateContext(mpDevice);
+
+			if (!TestTrue(TEXT("Failed Context Creation!"), mpContext != nullptr))
+				return;
 		});
 
 		AfterEach([this]()
@@ -588,16 +600,22 @@ void FGPUUnitTestsSpecs::Define()
 			region.Width = image->GetWidth();
 			region.Height = image->GetHeight();
 
-			const std::array<float, 4> fillColor = { 0, 0, 1.0, 1.0 };
+			Gpu::IColor fillColor = Gpu::IColor::Float(0, 0, 1.0f, 1.0f);
+			bool success = image->Fill(*queue,
+									   fillColor,
+									   region);
 
-			bool success = image->Fill(*queue, fillColor.data(), sizeof(fillColor), region);
 			if (!TestTrue(TEXT("Failed To Fill Image"), success))
 				return;
 
 			const size_t numBytes = image->GetBytesSize();
 			std::vector<uint8_t> output_data(numBytes, 0);
 
-			success = image->Download(*queue, output_data.data(), numBytes, region, {});
+			success = image->Download(*queue,
+									  output_data.data(),
+									  numBytes,
+									  region);
+
 			if (!TestTrue(TEXT("Failed To Download Image"), success))
 				return;
 
@@ -611,8 +629,14 @@ void FGPUUnitTestsSpecs::Define()
 				const uint8_t b = output_data[i + 2];
 				const uint8_t a = output_data[i + 3];
 
-				if (!TestTrue(TEXT("Pixel Isn't The Fill Color!"), r == outPixelValue[0] && g == outPixelValue[1] && b == outPixelValue[2] && a == outPixelValue[3]))
+				if (!TestTrue(TEXT("Pixel Isn't The Fill Color! "),
+					r == outPixelValue[0] &&
+					g == outPixelValue[1] &&
+					b == outPixelValue[2] &&
+					a == outPixelValue[3]))
+				{
 					return;
+				}
 			}
 		});
 
@@ -628,13 +652,22 @@ void FGPUUnitTestsSpecs::Define()
 			if (!TestNotNull(TEXT("Failed Image Creation!"), image.get()))
 				return;
 
-			std::shared_ptr<Gpu::IProgram> program = mpContext->CreateProgramFromSource("__kernel void write_red_img(read_write image2d_t output)\n" 
-																						"{ const int2 coord = (int2)(get_global_id(0), get_global_id(1)); \n"
-																						"  write_imagef(output, coord, (float4)(1.0f, 0.0f, 0.0f, 1.0f)); }");
-			if (!TestTrue(TEXT("Invalid Program"), program != nullptr))
+			const std::string programSource = "GPU_KERNEL void write_red_image(GPU_IMAGE2D_WRITE(Destination), int Width, int Height)\n"
+											  "{	const int2 Pixel = GPU_INT2(GPU_GLOBAL_ID_X(), GPU_GLOBAL_ID_Y());\n"
+											  "		if (Pixel.x >= Width || Pixel.y >= Height)\n"
+											  "			return;\n"
+											  "		const float4 Color = GPU_FLOAT4(1.0f, 0.0f, 0.0f, 1.0f);\n"
+											  "		GPU_IMAGE_STORE_RGBA8(Destination, Pixel, Color); }";
+
+			std::string err;
+			std::shared_ptr<Gpu::IProgram> program = mpContext->CreateProgramFromSource(programSource,
+																						Gpu::ProgramLanguage::Shared,
+																						&err);
+
+			if (!TestTrue(FString::Printf(TEXT("Invalid Program: %s"), *FString(err.c_str())), program != nullptr))
 				return;
 
-			std::shared_ptr<Gpu::IKernel> kernel = program->CreateKernel("write_red_img");
+			std::shared_ptr<Gpu::IKernel> kernel = program->CreateKernel("write_red_image");
 			if (!TestTrue(TEXT("Kernel Invalid"), kernel != nullptr))
 				return;
 
@@ -642,7 +675,12 @@ void FGPUUnitTestsSpecs::Define()
 			if (!TestTrue(TEXT("Failed To Create Queue"), queue != nullptr))
 				return;
 
+			const uint32_t imageWidth = image->GetWidth();
+			const uint32_t imageHeight = image->GetHeight();
+
 			kernel->SetImageArg(0, *image);
+			kernel->SetValueArg(1, imageWidth);
+			kernel->SetValueArg(2, imageHeight);
 			if (!TestTrue(TEXT("Failed to Set Image Argument"), kernel->IsValid()))
 				return;
 
@@ -657,8 +695,8 @@ void FGPUUnitTestsSpecs::Define()
 			queue->Finish();
 
 			Gpu::ImageRegion region;
-			region.Width = image->GetWidth();
-			region.Height = image->GetHeight();
+			region.Width = imageWidth;
+			region.Height = imageHeight;
 
 			const std::array<uint8_t, 4> fillColor = { 255, 0, 0, 255 };
 
@@ -668,7 +706,7 @@ void FGPUUnitTestsSpecs::Define()
 			if (!TestTrue(TEXT("Failed To Download Image"), success))
 				return;
 
-			const size_t numPixels = image->GetWidth() * image->GetHeight();
+			const size_t numPixels = imageWidth * imageHeight;
 			const size_t numChannels = image->GetChannels();
 			for (size_t i = 0; i < numPixels; i += numChannels)
 			{
@@ -690,7 +728,7 @@ void FGPUUnitTestsSpecs::Define()
 			mpGPUContextObj = NewObject<UGPUContextObject>();
 			if (mpGPUContextObj)
 			{
-				mpGPUContextObj->Initialize(EGPUBackend::OpenCL);
+				mpGPUContextObj->Initialize(mSelectedInteropBackend);
 				mpGPUContextObj->CreateDefaultQueue();
 			}
 		});
@@ -717,10 +755,10 @@ void FGPUUnitTestsSpecs::Define()
 
 		It("(2) GPUProgramObject", [this]()
 		{
-			const FString programString("__kernel void test() { }");
+			const FString programString("GPU_KERNEL void test() { }");
 
 			UGPUProgramObject* program = NewObject<UGPUProgramObject>();
-			program->BuildFromSource(mpGPUContextObj, programString);
+			program->BuildFromSource(mpGPUContextObj, EGPUProgramLanguage::Shared, programString);
 
 			if (!TestTrue(TEXT("Invalid program"), program->IsValidProgram()))
 			{
@@ -973,17 +1011,35 @@ void FGPUUnitTestsSpecs::Define()
 				return;
 			}
 
-			const FString programString("__kernel void write_red_img(read_write image2d_t output)\n" 
-										"{ const int2 coord = (int2)(get_global_id(0), get_global_id(1)); \n"
-										"  write_imagef(output, coord, (float4)(0.0f, 1.0f, 0.0f, 1.0f)); }");
+			const FString programString("GPU_KERNEL void write_green_image(GPU_IMAGE2D_WRITE(Destination), int Width, int Height)\n"
+										"{	const int2 Pixel = GPU_INT2(GPU_GLOBAL_ID_X(), GPU_GLOBAL_ID_Y());\n"
+										"	if (Pixel.x >= Width || Pixel.y >= Height)\n"
+										"		return;\n"
+										"	const float4 Color = GPU_FLOAT4(0.0f, 1.0f, 0.0f, 1.0f);\n"
+										"	GPU_IMAGE_STORE_RGBA8(Destination, Pixel, Color); }");
 
 			UGPUProgramObject* program = NewObject<UGPUProgramObject>();
-			program->BuildFromSource(mpGPUContextObj, programString);
+			bool success = program->BuildFromSource(mpGPUContextObj, EGPUProgramLanguage::Shared, programString);
+			if (!TestTrue(TEXT("Invalid program"), success))
+			{
+				program->ConditionalBeginDestroy();
+				return;
+			}
 
-			program->SetKernel("write_red_img");
+			program->SetKernel("write_green_image");
+			if (!TestNotNull(TEXT("Created Kernel is Null!"), program->GetKernel().get()))
+			{
+				program->ConditionalBeginDestroy();
+				return;
+			}
+
+			const uint32_t imageWidth = image->GetWidth();
+			const uint32_t imageHeight = image->GetHeight();
 
 			program->SetImageArg(0, image);
-			if (!TestTrue(TEXT("Failed to Set Image Argument"), program->GetKernel()->IsValid()))
+			program->SetIntArg(1, imageWidth);
+			program->SetIntArg(2, imageHeight);
+			if (!TestTrue(TEXT("Failed to Set Arguments"), program->GetKernel()->IsValid()))
 				return;
 
 			Gpu::DispatchDescription dispatchDesc;
@@ -1011,7 +1067,7 @@ void FGPUUnitTestsSpecs::Define()
 		{
 			UGPUImageObject* image = nullptr;
 			UTexture2D* utexture = nullptr;
-			FGraphEventRef Task = FFunctionGraphTask::CreateAndDispatchWhenReady([&image, &utexture, this]()
+			FGraphEventRef Task = FFunctionGraphTask::CreateAndDispatchWhenReady([&image, &utexture, &Done, this]()
 			{
 				const EGpuPixelFormat format = EGpuPixelFormat::RGBA8;
 
@@ -1024,6 +1080,7 @@ void FGPUUnitTestsSpecs::Define()
 
 				if (!TestNotNull(FString::Printf(TEXT("Failed to Create UGPUImageObject: %s"), *UEnum::GetValueAsString(format)), image))
 				{
+					Done.Execute();
 					return;
 				}
 
@@ -1031,6 +1088,7 @@ void FGPUUnitTestsSpecs::Define()
 				{
 					image->RemoveFromRoot();
 					image->ConditionalBeginDestroy();
+					Done.Execute();
 					return;
 				}
 
@@ -1040,8 +1098,10 @@ void FGPUUnitTestsSpecs::Define()
 				{
 					image->RemoveFromRoot();
 					image->ConditionalBeginDestroy();
+					Done.Execute();
 					return;
 				}
+
 			}, TStatId(), nullptr, ENamedThreads::GameThread);
 			Task->Wait();
 
@@ -1050,6 +1110,7 @@ void FGPUUnitTestsSpecs::Define()
 			{
 				image->RemoveFromRoot();
 				image->ConditionalBeginDestroy();
+				Done.Execute();
 				return;
 			}
 
@@ -1070,6 +1131,7 @@ void FGPUUnitTestsSpecs::Define()
 				utexture->RemoveFromRoot();
 				utexture->ConditionalBeginDestroy();
 				Done.Execute();
+
 			}, ENamedThreads::GameThread);
 		});
 	});

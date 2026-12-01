@@ -22,9 +22,10 @@ UObject* UGPUProgramAssetFactory::FactoryCreateNew(UClass* Class,
 	if (NewAsset)
 	{
 		NewAsset->ProgramName = Name.ToString();
-		NewAsset->Language = EGPUProgramLanguage::OpenCL_C;
-		NewAsset->SetSourceCodeForBackend(EGPUBackend::OpenCL, "__kernel void example()\n{\n}");
-		NewAsset->SetSourceCodeForBackend(EGPUBackend::CUDA, "extern \"C\" __global__ void example()\n{\n}");
+		NewAsset->Language = EGPUProgramLanguage::OpenCL;
+		NewAsset->SetSourceCodeForLanguage(EGPUProgramLanguage::OpenCL, "__kernel void example()\n{\n}");
+		NewAsset->SetSourceCodeForLanguage(EGPUProgramLanguage::CUDA, "extern \"C\" __global__ void example()\n{\n}");
+		NewAsset->SetSourceCodeForLanguage(EGPUProgramLanguage::Shared, "GPU_KERNEL void example()\n{\n}");
 	}
 
 	return NewAsset;

@@ -79,12 +79,18 @@ namespace Gpu::OpenCL
         return status == CL_COMPLETE;
     }
 
-    void Event::Wait()
+    bool Event::Wait()
     {
         if (EventHandle)
         {
-            clWaitForEvents(1, &EventHandle);
+            cl_int status = clWaitForEvents(1, &EventHandle);
+
+            if (status != CL_SUCCESS)
+            {
+                return false;
+            }
         }
+        return true;
     }
 
     void Event::SetCompletionCallback(Callback&& callback)

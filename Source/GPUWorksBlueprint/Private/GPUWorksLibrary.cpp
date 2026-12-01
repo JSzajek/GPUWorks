@@ -99,7 +99,7 @@ UGPUProgramObject* UGPUWorksLibrary::CreateProgram(UGPUProgramAsset* asset,
 	FString sourceCode = asset->GetSourceCodeForBackend(context->GetGPUBackend());
 
 	UGPUProgramObject* program = NewObject<UGPUProgramObject>(GetTransientPackage(), NAME_None, RF_Transient);
-	program->BuildFromSource(context, sourceCode);
+	program->BuildFromSource(context, asset->Language, sourceCode);
 	program->SetKernel(kernelName);
 
 	if (!program->IsValidProgram())

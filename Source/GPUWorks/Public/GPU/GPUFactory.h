@@ -4,6 +4,7 @@
 #include "GpuTypes.h"
 
 #include <memory>
+#include <vector>
 
 namespace Gpu
 {

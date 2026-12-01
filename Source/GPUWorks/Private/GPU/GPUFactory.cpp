@@ -2,8 +2,9 @@
 
 #include "Backends/OpenCL/OpenCLCore.h"
 
-// Add later when ready
-// #include "Backends/CUDA/CUDACore.h"
+#if GPUWORKS_WITH_CUDA
+#include "Backends/CUDA/CUDACore.h"
+#endif
 
 namespace Gpu
 {
@@ -23,7 +24,7 @@ namespace Gpu
 
     std::shared_ptr<ICore> Factory::Create(const FactoryDesc& desc)
     {
-        if (auto core = Create(desc.mPreferredBackend))
+        if (std::shared_ptr<ICore> core = Create(desc.mPreferredBackend))
         {
             return core;
         }
@@ -40,7 +41,7 @@ namespace Gpu
                 continue;
             }
 
-            if (auto core = Create(backend))
+            if (std::shared_ptr<ICore> core = Create(backend))
             {
                 return core;
             }
@@ -78,8 +79,10 @@ namespace Gpu
 
     std::shared_ptr<ICore> Factory::CreateCUDA()
     {
-        // Placeholder until CUDA backend is implemented.
-        // return CUDA::Core::TryCreate();
+    #if GPUWORKS_WITH_CUDA
+        return CUDA::Core::TryCreate();
+    #else
         return nullptr;
+    #endif
     }
 }

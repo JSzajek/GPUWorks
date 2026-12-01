@@ -29,10 +29,12 @@ public:
 	/// NOTE: The source code should be in the language corresponding to the GPU context's backend.
     /// </summary>
     /// <param name="contextObject">The GPU context object</param>
+    /// <param name="language">The GPU program language</param>
     /// <param name="source">The source code</param>
     /// <returns>True if the operation was successful</returns>
     UFUNCTION(BlueprintCallable, Category = "GPU")
     bool BuildFromSource(UGPUContextObject* contextObject,
+						 EGPUProgramLanguage language,
                          const FString& source);
 
     /// <summary>

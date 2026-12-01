@@ -245,33 +245,14 @@ bool UGPUImageObject::FillColor(UGPUContextObject* contextObject,
 	}
 
 	const uint32_t channelCount = GetChannelCount(mpImage->GetFormat());
-	std::vector<uint8_t> colorData;
-	for (uint8_t i = 0; i < GetChannelCount(mpImage->GetFormat()); ++i)
-	{
-		uint8_t channelValue = 0;
-		switch (i)
-		{
-			case 0:
-				channelValue = color.R;
-				break;
-			case 1:
-				channelValue = color.G;
-				break;
-			case 2:
-				channelValue = color.B;
-				break;
-			case 3:
-				channelValue = color.A;
-				break;
-			default:
-				break;
-		}
-		colorData.push_back(channelValue);
-	}
+
+	Gpu::IColor gpuColor = Gpu::IColor::Float(color.R / 255.0f,
+											  color.G / 255.0f,
+											  color.B / 255.0f,
+											  color.A / 255.0f);
 
 	return mpImage->Fill(*contextObject->GetDefaultQueue(),
-						 colorData.data(),
-						 channelCount * sizeof(uint8_t),
+						 gpuColor,
 						 region);
 }
 

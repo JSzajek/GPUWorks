@@ -28,7 +28,7 @@ namespace Gpu
         /// 
         /// NOTE: This is a blocking command.
         /// </summary>
-        virtual void Wait() = 0;
+        virtual bool Wait() = 0;
 
         /// <summary>
 		/// Sets the callback function to be called when the event is completed.

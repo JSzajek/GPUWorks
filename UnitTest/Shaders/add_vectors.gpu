@@ -1,0 +1,7 @@
+GPU_KERNEL void vectors_add(GPU_GLOBAL const float* a,
+							GPU_GLOBAL const float* b,
+							GPU_GLOBAL float* result) {
+
+	int i = GPU_GLOBAL_ID_X();
+	result[i] = a[i] + b[i];
+}

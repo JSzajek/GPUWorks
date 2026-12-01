@@ -16,11 +16,24 @@
 UENUM(BlueprintType)
 enum class EGPUBackend : uint8
 {
-    Unknown,
+    Unknown         UMETA(DisplayName = "Unknown"),
 
-    OpenCL,
-    CUDA
+    OpenCL          UMETA(DisplayName = "OpenCL"),
+    CUDA            UMETA(DisplayName = "CUDA"),
 };
+
+inline static Gpu::Backend ConvertToGpuBackend(EGPUBackend backend)
+{
+    switch (backend)
+    {
+        case EGPUBackend::OpenCL:
+            return Gpu::Backend::OpenCL;
+        case EGPUBackend::CUDA:
+            return Gpu::Backend::CUDA;
+        default:
+            return Gpu::Backend::Unknown;
+    }
+}
 
 /// <summary>
 /// GPU context wrapper for Unreal Engine. This class manages a GPU context and its associated resources.

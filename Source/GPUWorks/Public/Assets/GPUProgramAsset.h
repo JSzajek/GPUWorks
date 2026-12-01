@@ -15,12 +15,26 @@
 UENUM(BlueprintType)
 enum class EGPUProgramLanguage : uint8
 {
-    OpenCL_C,
-
-	// Not Supported Yet
-    CUDA_C,
-    SharedGPUDSL,
+    Unknown,
+    OpenCL,
+    CUDA,
+    Shared,
 };
+
+static inline Gpu::ProgramLanguage ConvertToGpuProgramLanguage(EGPUProgramLanguage language)
+{
+    switch (language)
+    {
+        case EGPUProgramLanguage::OpenCL:
+            return Gpu::ProgramLanguage::OpenCL;
+        case EGPUProgramLanguage::CUDA:
+            return Gpu::ProgramLanguage::CUDA;
+        case EGPUProgramLanguage::Shared:
+            return Gpu::ProgramLanguage::Shared;
+        default:
+            return Gpu::ProgramLanguage::Shared; // Default to Shared if unknown
+    }
+}
 
 /// <summary>
 /// GPU Program Asset is a data asset that contains the source code for a GPU program, 
@@ -48,6 +62,14 @@ public:
     /// <returns>The source code for the specified backend, or an empty string if the backend does not match the program asset's language</returns>
     FString GetSourceCodeForBackend(Gpu::Backend backend) const;
 
+	/// <summary>
+	/// Retrieves the source code for the specified language if it matches the
+	/// program asset's language, otherwise returns an empty string and logs a warning.
+    /// <param name="language">The language for which to retrieve the source code</param>
+	/// </summary>
+    /// <returns>The source code for the specified language</returns>
+	FString GetSourceCodeForLanguage(EGPUProgramLanguage language) const;
+
     /// <summary>
 	/// Sets the source code for the specified backend if it matches the
     /// program asset's language, otherwise logs a warning and does not set the source code.
@@ -56,9 +78,15 @@ public:
     /// <param name="source">The source code to set for the specified backend</param>
     void SetSourceCodeForBackend(EGPUBackend backend,
                                  const FString& source);
+
+    void SetSourceCodeForBackend(Gpu::Backend backend,
+                                 const FString& source);
+
+    void SetSourceCodeForLanguage(EGPUProgramLanguage language,
+                                  const FString& source);
 public:
     UPROPERTY(EditAnywhere)
-    EGPUProgramLanguage Language = EGPUProgramLanguage::OpenCL_C;
+    EGPUProgramLanguage Language = EGPUProgramLanguage::OpenCL;
 
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GPUWorks")
 	FString ProgramName;
@@ -68,6 +96,9 @@ public:
 
     UPROPERTY(EditAnywhere, meta=(MultiLine=true), Category = "GPUWorks")
     FString CUDASource;
+
+    UPROPERTY(EditAnywhere, meta=(MultiLine=true), Category = "GPUWorks")
+    FString SharedSource;
 
     UPROPERTY(EditAnywhere, Category = "GPUWorks")
     TArray<FString> BuildOptions;

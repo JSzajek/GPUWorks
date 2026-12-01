@@ -71,6 +71,16 @@ namespace Gpu
     };
 
     /// <summary>
+	/// Program languages for GPU kernels.
+    /// </summary>
+    enum class ProgramLanguage
+    {
+        Shared,
+        OpenCL,
+        CUDA
+    };
+
+    /// <summary>
 	/// Image types for GPU resources.
     /// </summary>
     enum class ImageType : uint8_t

@@ -23,7 +23,7 @@ namespace Gpu::OpenCL
         virtual Backend GetBackend() const override { return Backend::OpenCL; }
         virtual const std::string& GetName() const override { return mName; }
 
-        virtual bool IsValid() const override { return mIsValid.load(); }
+        virtual bool IsValid() const override { return mIsValid; }
 
         virtual bool SetValueArg(uint32_t index,
                                  const void* data,
@@ -40,6 +40,6 @@ namespace Gpu::OpenCL
     private:
         cl_kernel mpKernelHandle = nullptr;
         std::string mName;
-		std::atomic<bool> mIsValid = false;
+		bool mIsValid = false;
     };
 }

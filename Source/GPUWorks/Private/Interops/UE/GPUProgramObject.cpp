@@ -6,6 +6,7 @@
 #include "Assets/GPUProgramAsset.h"
 
 bool UGPUProgramObject::BuildFromSource(UGPUContextObject* contextObject,
+                                        EGPUProgramLanguage language,
                                         const FString& source)
 {
     if (!contextObject || !contextObject->GetContext())
@@ -16,7 +17,8 @@ bool UGPUProgramObject::BuildFromSource(UGPUContextObject* contextObject,
 
     std::string buildLog;
     mpProgram = contextObject->GetContext()->CreateProgramFromSource(TCHAR_TO_UTF8(*source),
-                                                                   &buildLog);
+                                                                     ConvertToGpuProgramLanguage(language),
+                                                                     &buildLog);
 
     mLastBuildLog = UTF8_TO_TCHAR(buildLog.c_str());
     return mpProgram != nullptr;
@@ -35,7 +37,8 @@ bool UGPUProgramObject::BuildFromAsset(UGPUContextObject* contextObject,
 
     std::string buildLog;
     mpProgram = contextObject->GetContext()->CreateProgramFromSource(TCHAR_TO_UTF8(*programSource),
-                                                                   &buildLog);
+                                                                     ConvertToGpuProgramLanguage(asset->Language),
+                                                                     &buildLog);
 
     mLastBuildLog = UTF8_TO_TCHAR(buildLog.c_str());
     return mpProgram != nullptr;
